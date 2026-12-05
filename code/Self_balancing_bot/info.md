@@ -1,0 +1,1 @@
+This folder is for Self balancing bot related code (both IMU and Motor included).
