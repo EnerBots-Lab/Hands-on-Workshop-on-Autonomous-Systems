@@ -1,0 +1,641 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, circuits.ee.IEC}
+
+\usepackage{url}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{svg} % Compile with --shell-escape; Inkscape is required by svg package.
+\usepackage{xcolor}
+\definecolor{Navy}{HTML}{17273F}
+\definecolor{Blue}{HTML}{2878B5}
+\definecolor{Orange}{HTML}{D17A32}
+\definecolor{Teal}{HTML}{168783}
+\setbeamercolor{normal text}{fg=Navy,bg=white}
+\setbeamercolor{frametitle}{fg=Navy,bg=white}
+\setbeamerfont{frametitle}{series=\bfseries,size=\Large}
+\setbeamertemplate{itemize item}{\color{Teal}\small$\blacktriangleright$}
+\setbeamertemplate{itemize subitem}{\color{Teal}\scriptsize$\bullet$}
+
+\definecolor{sectionorange}{RGB}{210,125,55}
+\definecolor{lightorange}{RGB}{253,241,226}
+
+\definecolor{arduinoteal}{RGB}{0,115,120}
+\definecolor{arduinoorange}{RGB}{235,115,35}
+
+
+
+\title{Autonomous systems and sensors}
+\author{}
+\date{}
+
+\begin{document}
+
+% Add to preamble if not already defined
+\definecolor{sectionorange}{RGB}{210,125,55}
+\definecolor{lightorange}{RGB}{253,241,226}
+
+
+
+
+\begin{frame}[plain]
+    \begin{tikzpicture}[remember picture, overlay]
+        % Light orange background panel
+        \fill[lightorange]
+            (current page.south west)
+            rectangle (current page.north east);
+
+        % Vertical accent bar
+        \fill[sectionorange]
+            ([xshift=1.5cm]current page.south west)
+            rectangle
+            ([xshift=1.75cm]current page.north west);
+
+        % Section number
+        \node[
+            anchor=west,
+            text=sectionorange,
+            font=\Large
+        ] at ([xshift=2.5cm,yshift=0.8cm]current page.west)
+        {SECTION 1};
+
+        % Section title
+        \node[
+            anchor=west,
+            text=black,
+            font=\bfseries\fontsize{26}{28}\selectfont
+        ] at ([xshift=2.5cm,yshift=-0.1cm]current page.west)
+        {Sensors, esp. IMUs};
+
+        % Short subtitle
+        \node[
+            anchor=west,
+            text=black!65,
+            font=\large
+        ] at ([xshift=2.5cm,yshift=-1.1cm]current page.west)
+        {};
+
+    \end{tikzpicture}
+  \end{frame}
+
+
+% ------------------------------------------------------------
+\begin{frame}{Sensors and Actuators}
+
+\begin{block}{Sensor}
+A sensor is a device that measures a physical quantity
+and converts it into a electronic signal\footnote{The component that
+  does the second part is sometimes called a transducer.}.
+\end{block}
+
+\begin{block}{Actuator}
+An actuator is a device that receives a signal
+and produces a physical action.
+\end{block}
+
+\vspace{3mm}
+
+\begin{columns}[T,onlytextwidth]
+
+\column{0.48\textwidth}
+\centering
+\textbf{Sensor}
+
+\vspace{2mm}
+Physical world
+\[
+\Downarrow
+\]
+Information
+
+\column{0.48\textwidth}
+\centering
+\textbf{Actuator}
+
+\vspace{2mm}
+Information
+\[
+\Downarrow
+\]
+Physical action
+
+\end{columns}
+\end{frame}
+
+\begin{frame}
+  \begin{tikzpicture}[
+    block/.style={
+        draw,
+        thick,
+        rounded corners=3pt,
+        minimum width=3cm,
+        minimum height=1.3cm,
+        align=center,
+        fill=blue!8
+    },
+    input/.style={
+        draw,
+        thick,
+        rounded corners=3pt,
+        minimum width=3.5cm,
+        minimum height=1.3cm,
+        align=center,
+        fill=green!8
+    },
+    output/.style={
+        draw,
+        thick,
+        rounded corners=3pt,
+        minimum width=3.5cm,
+        minimum height=1.3cm,
+        align=center,
+        fill=orange!10
+    },
+    arrow/.style={->, >=stealth, thick}
+]
+
+% Blocks
+\node[input]  (physical) {Physical quantity\\(e.g., temperature, pressure)};
+\node[block, right=1.5cm of physical] (sensor) {\textbf{Sensor}};
+\node[output, right=1.5cm of sensor] (signal) {Signal\\(e.g., voltage, current)};
+
+% Connections
+\draw[arrow] (physical) -- node[above] {$q(t)$} (sensor);
+\draw[arrow] (sensor) -- node[above] {$y(t)$} (signal);
+\end{tikzpicture}
+
+\begin{block}{Analog Sensor}
+Produces a continuously varying output signal corresponding
+to the physical quantity being measured.
+\end{block}
+
+\begin{block}{Digital Sensor}
+Produces a digital output representing the measured quantity
+as discrete numerical values or digital states. (Analog sensor + other
+circuitry and ADC + communication interface)
+\end{block}
+\end{frame}
+
+\begin{frame}{An RTD as a Temperature Sensor}
+
+\begin{center}
+\begin{tikzpicture}[
+    block/.style={
+        draw, thick, rounded corners=3pt,
+        minimum width=2.5cm, minimum height=1.1cm,
+        align=center, fill=blue!7
+    },
+    sensor/.style={
+        block, fill=green!10
+    },
+    arrow/.style={->, >=stealth, thick}
+]
+
+\node[sensor] (rtd) {Platinum wire\\(RTD)};
+\node[block, right=0.65cm of rtd] (circuit) {Measurement\\circuit};
+\node[block, right=0.65cm of circuit] (adc) {ADC};
+\node[block, right=0.65cm of adc] (computer) {Computer};
+
+\draw[arrow] (rtd) -- node[above, yshift = 5mm, align=center] {Voltage\\$V$} (circuit);
+\draw[arrow] (circuit) -- node[above, yshift = 5mm] {Analog voltage} (adc);
+\draw[arrow] (adc) -- node[above, yshift = 5mm, ] {Digital value} (computer);
+
+\node[above=0.55cm of rtd] (temp) {Temperature $T$};
+\draw[arrow] (temp) -- (rtd);
+
+\end{tikzpicture}
+\end{center}
+
+\vspace{4mm}
+
+\begin{itemize}
+    \item The electrical resistance of a platinum wire changes with temperature.
+    \item A measurement circuit measures the voltage across the wire.
+    \item The voltage is converted into a digital value using an
+          Analog-to-Digital Converter (ADC).
+    \item The computer uses the measured voltage to calculate the
+          resistance of the wire.
+\end{itemize}
+
+\end{frame}
+\begin{frame}{From Resistance to Temperature}
+
+\begin{columns}[T,onlytextwidth]
+
+\column{0.55\textwidth}
+
+\textbf{Step 1: Obtain calibration curve ahead of time}
+
+The RTD is calibrated beforehand. Its resistance
+as a function of temperature is known:
+
+\[
+R = f(T)
+\]
+
+\column{0.42\textwidth}
+\begin{center}
+\textbf{Calibration curve}
+\begin{tikzpicture}[scale=0.85]
+    \draw[->, thick] (0,0) -- (4.5,0)
+        node[right] {$T$};
+    \draw[->, thick] (0,0) -- (0,4.2)
+        node[above] {$R$};
+
+    \draw[thick, blue, domain=0.3:3.9, samples=60]
+        plot (\x,{0.55+0.55*\x+0.035*\x*\x});
+
+    \node[below] at (2.2,-0.35) {Temperature};
+    \node[rotate=90] at (-0.5,2.1) {Resistance};
+
+    \node[blue] at (3.5,3.5) {$R=f(T)$};
+\end{tikzpicture}
+
+\vspace{2mm}
+\small
+Schematic illustration (not to scale).
+\end{center}
+\end{columns}
+\end{frame}
+
+
+\begin{frame}{From Resistance to Temperature}
+\begin{columns}[T,onlytextwidth]
+
+\column{0.55\textwidth}
+
+\textbf{Step 1: Calculate voltage and then resistance}
+
+The measurement circuit relates the measured voltage
+to the resistance of the platinum wire.
+
+\textbf{Step 2: Use the calibration curve}
+
+The computer uses the inverse relation to estimate
+the temperature:
+\[
+\boxed{T_{\mathrm{est}} = f^{-1}(R_{\mathrm{meas}})}
+\]
+
+\column{0.42\textwidth}
+
+  \includegraphics[width=0.8\columnwidth]{RTD_3Wire.svg.png}
+
+3-wire configuration for an RTD temperature sensor.
+  \end{columns}
+
+\begin{block}{Key idea}
+A sensor does not directly measure the physical quantity of interest.
+It measures an electrical quantity, from
+which the physical quantity is inferred using a known calibration
+relationship.
+\end{block}
+\end{frame}
+
+
+\begin{frame}{Analog-to-Digital Converter (ADC)}
+
+An ADC converts a continuously varying analog voltage
+into a digital number (a binary representation).
+
+\begin{center}
+\begin{tikzpicture}[
+    >=Stealth,
+    block/.style={
+        draw, thick, rounded corners=4pt,
+        fill=blue!8,
+        minimum width=2.5cm,
+        minimum height=1.3cm,
+        align=center
+    },
+    signal/.style={->, thick}
+]
+
+% Input analog signal
+\draw[->, thick] (0,0) -- (0,1.5)
+    node[above] {$V_{\mathrm{in}}$};
+\draw[->, thick] (0,0) -- (3,0)
+    node[right] {$t$};
+
+\draw[thick, orange!90!black, domain=0:2.7, samples=60]
+    plot (\x,{0.65+0.35*sin(180*\x)});
+
+\node[below=2mm] at (1.5,-0.25) {\small Analog voltage};
+
+% ADC block
+\node[block] (adc) at (5.3,0.7)
+    {\Large\textbf{ADC}\\[1mm]
+     \small $N$-bit converter};
+
+\draw[signal] (3.2,0.7) -- (adc.west);
+
+% Output digital number
+\draw[signal] (adc.east) -- (7.2,0.7);
+
+\node[align=center, right] at (7.2,0.7)
+    {\texttt{10110110}\\[1mm]
+     \small Binary number};
+
+\end{tikzpicture}
+\end{center}
+
+\begin{block}{ADC resolution}
+For an ideal $N$-bit ADC with reference voltage $V_{\mathrm{ref}}$,
+the voltage resolution is $\displaystyle \Delta V = \frac{V_{\mathrm{ref}}}{2^N}$.
+\begin{itemize}
+    \item ADC resolution: 10 bits ( \(2^{10}=1024\) possible levels, numbered 0–1023).
+    \item Default reference voltage: 5 V (approximately the board's 5 V supply, AVcc).
+\end{itemize}
+\end{block}
+
+\end{frame}
+
+%======================= section 2, IMU ========
+
+\begin{frame}[plain]
+    \begin{tikzpicture}[remember picture, overlay]
+        % Light orange background panel
+        \fill[lightorange]
+            (current page.south west)
+            rectangle (current page.north east);
+
+        % Vertical accent bar
+        \fill[sectionorange]
+            ([xshift=1.5cm]current page.south west)
+            rectangle
+            ([xshift=1.75cm]current page.north west);
+
+        % Section number
+        \node[
+            anchor=west,
+            text=sectionorange,
+            font=\Large
+        ] at ([xshift=2.5cm,yshift=0.8cm]current page.west)
+        {SECTION 2};
+
+        % Section title
+        \node[
+            anchor=west,
+            text=black,
+            font=\bfseries\fontsize{26}{28}\selectfont
+        ] at ([xshift=2.5cm,yshift=-0.1cm]current page.west)
+        {Inertial Measurement Unit (IMU)};
+
+        % Short subtitle
+        \node[
+            anchor=west,
+            text=black!65,
+            font=\large
+        ] at ([xshift=2.5cm,yshift=-1.1cm]current page.west)
+        {Measuring ``motion''};
+
+    \end{tikzpicture}
+  \end{frame}
+
+  \begin{frame}{A digital sensor: MPU6050 (a 6-axis IMU)}
+IMU = Inertial Measurement Unit, typically consists of accelerometer
+to measure specific force and gyroscope  to measure angular velocity.
+\begin{columns}[T,onlytextwidth]
+
+% Left column: pin information
+\column{0.5\textwidth}
+
+\begin{block}{Power and communication}
+\begin{description}
+    \item[VCC] Power supply
+    \item[GND] Ground
+    \item[SCL] I$^2$C clock
+    \item[SDA] I$^2$C data
+\end{description}
+\end{block}
+
+\begin{block}{Additional pins}
+\begin{description}
+    \item[INT] Interrupt output (optional)
+    \item[AD0] I$^2$C address selection
+    \item[XDA, XCL] Auxiliary I$^2$C interface
+\end{description}
+\end{block}
+
+% Right column: wiring diagram
+\column{0.5\textwidth}
+
+\begin{center}
+    \textbf{MPU6050}
+
+    \includegraphics[
+    width=0.55\linewidth,
+        keepaspectratio,
+        page=1
+    ]{MPU6050-pic.pdf}
+\end{center}
+\end{columns}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Let's use the MPU6050 IMU!}
+
+  \begin{columns}
+    \column{0.5\textwidth}
+
+\begin{center}
+    \textbf{Connecting the MPU6050}
+
+    \vspace{2mm}
+
+    \includegraphics[
+    width=0.85\linewidth,
+        keepaspectratio,
+        page=1
+    ]{MPU6050_wiring.pdf}
+\end{center}
+
+    
+    \column{0.5\textwidth}
+  Download/clone the git repo, and upload the Arduino sketch
+
+  \path{...../Hands-on-Workshop-on-Autonomous-Systems/IMU/MPU6050codes/ \\ReadMPU\_Serial\_Print\_Basic/ReadMPU\_Serial\_Print\_Basic.ino}
+
+  \end{columns}
+\end{frame}
+
+\begin{frame}
+  \frametitle{How does an accelerometer and gyroscope work?}
+Both accelerometers and gyroscopes used to be mechanical, large, and
+expensive. Not anymore.
+
+\begin{enumerate}
+\item Accelerometer: \url{https://en.wikipedia.org/wiki/Accelerometer}
+\item Gyroscope: \url{https://en.wikipedia.org/wiki/Gyroscope}
+\end{enumerate}
+  \end{frame}
+
+
+
+  \begin{frame}{Body frame aligned with the Earth frame}
+\begin{columns}[T,onlytextwidth]
+  \column{0.5\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{aligned_frames.pdf}
+  \column{0.49\textwidth}
+    \small
+    When the IMU is stationary and the body axes are aligned with the Earth frame,
+    \[
+      \mathbf a_E=\begin{bmatrix}0\\0\\0\end{bmatrix},
+      \qquad
+      \mathbf g_E=\begin{bmatrix}0\\0\\-g\end{bmatrix}.
+    \]
+    The accelerometer measures specific force:
+    \[
+      \mathbf f_B=\mathbf a_B-\mathbf g_B.
+    \]
+  \end{columns}
+      Hence,
+    \[
+      \mathbf f_B=
+      \begin{bmatrix}0\\0\\g\end{bmatrix}
+    \]
+    \vspace{2mm}
+    \textcolor{Teal}{Ideal reading from MPU6050: $a_x=0,\;a_y=0,\;a_z=+1$. (units!)}
+
+\end{frame}
+
+% ------------------------------------------------------------
+\begin{frame}{Body frame pitch rotation $\theta$}
+\begin{columns}[T,onlytextwidth]
+  \column{0.4\textwidth}
+    \centering
+    \includegraphics[width=0.99\linewidth]{tilted_frames.pdf}
+  \column{0.59\textwidth}
+    \small
+ Now tilt the body's positive $x$-axis downward in the Earth frame by
+ angle $\theta$. This is a rotation of angle $\theta$ around the
+    y axis. Convention is the right hand rule: counterclockwise
+    rotation around y axis looking from the positive y direction to
+    the origin is considered positive.    The gravity expressed in body coordinates is
+    \[
+      \mathbf g_B=      
+      \begin{bmatrix}
+      g\sin\theta\\0\\-g\cos\theta
+      \end{bmatrix}.
+    \]    
+  \end{columns}
+    For a stationary IMU, $\mathbf a_B=0$, so
+    \[
+      \boxed{
+      \mathbf f_B=
+      \begin{bmatrix}
+      -g\sin\theta\\0\\g\cos\theta
+      \end{bmatrix} \Rightarrow \text{MPU6050's ideal reading will be }\begin{bmatrix}
+      -\sin\theta\\0\\\cos\theta
+      \end{bmatrix}}
+    \]
+\vspace{1mm}
+\centering
+\textcolor{Blue}{If the body x axis is pointing where we think it is,
+  $f_x<0$ and $f_z>0$ Further, for a small tilt, the readings will be small.}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Re-do it yourself}
+  
+\end{frame}
+% ------------------------------------------------------------
+\begin{frame}{Estimating tilt from accelerometer data}
+\begin{columns}[T,onlytextwidth]
+  \column{0.43\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{tilted_frames.pdf}
+  \column{0.54\textwidth}
+    \small
+    Under the stationary (or quasi-static), pitch-only assumption:
+    \[
+      f_x=-g\sin\theta,\qquad f_z=g\cos\theta.
+    \]
+    Therefore,
+    \[
+      \boxed{\hat\theta=
+      \operatorname{atan2}(-f_x,\;f_z)}
+    \]
+    \begin{itemize}
+      \item Use calibrated accelerometer readings.
+      \item $\operatorname{atan2}$ retains the sign and handles quadrants.
+      \item $f_x<0,\;f_z>0$ indicates the defined forward/downward tilt.
+      \item Ideally, $\sqrt{f_x^2+f_z^2}\approx g$.
+    \end{itemize}
+\end{columns}
+\end{frame}
+
+% ------------------------------------------------------------
+\begin{frame}{What if the IMU accelerates in the Earth frame?}
+  \begin{block}{The gravity-only tilt estimate becomes erroneous}
+    The accelerometer measures specific force, not gravity alone:
+    \[
+      \boxed{\mathbf f_B=R_{BE}(\mathbf a_E-\mathbf g_E)}
+    \]
+    where $\mathbf a_E$ is the IMU's translational acceleration in the Earth frame.
+  \end{block}
+  \begin{itemize}
+    \item The measured $f_x$ and $f_z$ now contain contributions from both
+          gravity and translational acceleration.
+    \item Consequently,
+          $\operatorname{atan2}(-f_x,f_z)$ need not equal the true tilt angle.
+    \item Linear acceleration can therefore be mistaken for a change in tilt.
+  \end{itemize}
+  \vspace{2mm}
+  \textcolor{Teal}{Practical implication for a self-balancing robot:}
+  use the gyroscope to track short-term angular motion and combine it with
+  accelerometer information using a complementary filter or Kalman filter.
+\end{frame}
+
+\begin{frame}{Gyroscope}
+  The gyro provides measurements of the angular velocity (vector, 3
+  components) of the IMU in its body frame.
+
+  Topics to discuss:
+  \begin{enumerate}
+  \item Sign convention: rotation around an axis, right hand rule
+  \item From angular velocity to angular position.
+  \item Numerical integration and sampled (aka, discrete time) signal
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Measurement erorrs}
+  Sensor measurements always differ from the true value. The 
+  difference $e_k: = m_k - v_k$ is called measurement error. The error
+  is rarely known!
+\begin{columns}[T,onlytextwidth]
+    \column{0.5\textwidth}
+  \begin{block}{Bias and zero-mean error}
+    \begin{enumerate}
+    \item The mean of $e_k$ is the \emph{bias error}, $b$.
+    \item The remaining part of the error is random fluctuation around
+      zero, and is the \emph{zero mean} error.  
+    \end{enumerate}
+  \end{block}
+The magnitude of the zero-mean error is usually measured by its
+standard deviation, $\sigma$.
+  \column{0.48\textwidth}
+                \begin{align*}
+              b & := \frac{1}{N}\sum_{k=1}^N e_k^2\\
+              \tilde{e}_k & := e_k - b
+      \end{align*}
+        \begin{align*}
+        \sigma = \sqrt{\frac{1}{N-1}\sum_{k=1}^N \tilde{e}_k^2}
+      \end{align*}
+
+  \end{columns}
+\vspace{2 mm}
+\begin{block}{Next: Let us estimate bias and standard deviation of
+    gyro measurements from data} 
+\end{block}
+  
+\end{frame}
+
+
+\end{document}

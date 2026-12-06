@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="560" viewBox="0 0 1000 560">
+<title>Body frame tilted downward by theta</title>
+<defs>
+  <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth">
+    <path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/>
+  </marker>
+  <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+    <path d="M0,0 L10,5 L0,10 z" fill="#2878B5"/>
+  </marker>
+  <marker id="arrowOrange" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+    <path d="M0,0 L10,5 L0,10 z" fill="#D17A32"/>
+  </marker>
+  <style>
+    .earth { stroke:#536273; stroke-width:4; fill:none; marker-end:url(#arrow); }
+    .bodyx { stroke:#2878B5; stroke-width:5; fill:none; marker-end:url(#arrowBlue); }
+    .bodyz { stroke:#D17A32; stroke-width:5; fill:none; marker-end:url(#arrowOrange); }
+    .gravity { stroke:#263445; stroke-width:4; fill:none; marker-end:url(#arrow); }
+    .thin { stroke:#9AA6B2; stroke-width:2; fill:none; }
+    .label { font-family:Arial,sans-serif; font-size:26px; fill:#17243A; }
+    .small { font-family:Arial,sans-serif; font-size:21px; fill:#536273; }
+    .blue { fill:#2878B5; font-weight:bold; }
+    .orange { fill:#D17A32; font-weight:bold; }
+  </style>
+</defs>
+<!-- Earth frame -->
+<line x1="170" y1="410" x2="850" y2="410" class="earth"/>
+<line x1="170" y1="410" x2="170" y2="65" class="earth"/>
+<text x="865" y="418" class="label">X_E</text>
+<text x="185" y="68" class="label">Z_E</text>
+<!-- Body axes: xB downward by theta; zB rotated right from vertical -->
+<line x1="170" y1="410" x2="500" y2="545" class="bodyx" transform="translate(0,-10)"/>
+<line x1="170" y1="410" x2="365" y2="0" class="bodyz"/>
+<text x="605" y="405" class="label blue">x_B</text>
+<text x="380" y="45" class="label orange">z_B</text>
+<circle cx="170" cy="410" r="7" fill="#17243A"/>
+<!-- gravity -->
+<line x1="760" y1="115" x2="760" y2="340" class="gravity"/>
+<text x="785" y="245" class="label">g</text>
+<!-- angle arc: from +X to xB downward -->
+<path d="M 285 410 A 115 115 0 0 1 275 454" class="thin"/>
+<text x="305" y="455" class="label">θ</text>
+<text x="170" y="35" class="small">θ &gt; 0: body x-axis points forward and downward</text>
+</svg>

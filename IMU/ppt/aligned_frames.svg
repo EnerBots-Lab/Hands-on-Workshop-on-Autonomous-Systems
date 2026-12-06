@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="520" viewBox="0 0 1000 520">
+  <title>Body frame aligned with Earth frame</title>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/>
+    </marker>
+    <style>
+    .earth { stroke:#536273; stroke-width:4; fill:none; marker-end:url(#arrow); }
+    .bodyx { stroke:#2878B5; stroke-width:5; fill:none; marker-end:url(#arrowBlue); }
+    .bodyz { stroke:#D17A32; stroke-width:5; fill:none; marker-end:url(#arrowOrange); }
+    .gravity { stroke:#263445; stroke-width:4; fill:none; marker-end:url(#arrow); }
+    .thin { stroke:#9AA6B2; stroke-width:2; fill:none; }
+    .label { font-family:Arial,sans-serif; font-size:26px; fill:#17243A; }
+    .small { font-family:Arial,sans-serif; font-size:21px; fill:#536273; }
+    .blue { fill:#2878B5; font-weight:bold; }
+    .orange { fill:#D17A32; font-weight:bold; }
+  </style>
+  </defs>
+  <line x1="170" y1="390" x2="790" y2="390" class="earth"/>
+  <line x1="170" y1="390" x2="170" y2="70" class="earth"/>
+  <line x1="170" y1="390" x2="40" y2="475" class="earth"/>
+  <text x="810" y="398" class="label" style="white-space: pre;">X_E = x_B</text>
+  <text x="185" y="75" class="label" style="white-space: pre;">Z_E</text>
+  <text x="28" y="505" class="label" style="white-space: pre;">Y_E = y_B</text>
+  <circle cx="170" cy="390" r="7" fill="#17243A"/>
+  <line x1="620" y1="120" x2="620" y2="335" class="gravity"/>
+  <text x="645" y="230" class="label" style="white-space: pre;">g</text>
+  <text x="640" y="270" class="small" style="white-space: pre;">gravity</text>
+  <text x="170" y="35" class="small" style="white-space: pre;">Same origin and orientation (schematic)</text>
+  <line x1="170" y1="286.976" x2="338.385" y2="288.385" class="earth" style="stroke: color(srgb-linear 0.878 0.459 0.115);"/>
+  <text style="white-space: pre; fill: rgb(51, 51, 51); font-family: Arial, sans-serif; font-size: 28px;" x="202.896" y="164.739">z_B</text>
+  <line x1="85.103" y1="203.488" x2="253.488" y2="204.897" class="earth" style="stroke: color(srgb-linear 0.878 0.459 0.115); transform-box: fill-box; transform-origin: 50% 50%;" transform="matrix(0, -1, 1, 0, 0.000001, 0.000031)"/>
+  <line x1="170" y1="286.976" x2="40" y2="354.85" class="earth" style="stroke: color(srgb-linear 0.878 0.459 0.115);"/>
+  <text x="354.758" y="298.143" class="label" style="white-space: pre; font-size: 26px;">x_B</text>
+  <path style="fill: none; stroke: rgb(0, 0, 0);" d="M 105.355 303.746 L 177 303.894 L 232.684 274.419 L 151.562 274.419 L 105.355 303.746 Z"/>
+</svg>
