@@ -2,6 +2,17 @@
 
 This directory contains different implementations and experimental variants of the Arduino-based self-balancing robot control system. The implementations are organized based on the PID controller configuration, IMU bias correction, low-pass filtering, and integral anti-windup mechanism.
 
+## Circuit diagram
+
+<p align="center">
+  <img src="./docs/Circuit_diagram.svg"
+       alt="Self Balancing Bot Circuit Diagram"
+       width="800">
+  <br>
+</p>
+
+---
+
 ## Folder Structure
 
 | Folder | Description |
