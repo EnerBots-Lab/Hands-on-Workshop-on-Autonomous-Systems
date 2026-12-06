@@ -1,0 +1,458 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, circuits.ee.IEC}
+
+\usepackage{url}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{svg} % Compile with --shell-escape; Inkscape is required by svg package.
+\usepackage{xcolor}
+\definecolor{Navy}{HTML}{17273F}
+\definecolor{Blue}{HTML}{2878B5}
+\definecolor{Orange}{HTML}{D17A32}
+\definecolor{Teal}{HTML}{168783}
+\setbeamercolor{normal text}{fg=Navy,bg=white}
+\setbeamercolor{frametitle}{fg=Navy,bg=white}
+\setbeamerfont{frametitle}{series=\bfseries,size=\Large}
+\setbeamertemplate{itemize item}{\color{Teal}\small$\blacktriangleright$}
+\setbeamertemplate{itemize subitem}{\color{Teal}\scriptsize$\bullet$}
+
+\definecolor{sectionorange}{RGB}{210,125,55}
+\definecolor{lightorange}{RGB}{253,241,226}
+
+\definecolor{arduinoteal}{RGB}{0,115,120}
+\definecolor{arduinoorange}{RGB}{235,115,35}
+
+
+
+\title{Autonomous systems and sensors}
+\author{}
+\date{}
+
+\begin{document}
+
+% Add to preamble if not already defined
+\definecolor{sectionorange}{RGB}{210,125,55}
+\definecolor{lightorange}{RGB}{253,241,226}
+
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture, overlay]
+
+    % Background
+    \fill[lightorange]
+        (current page.south west)
+        rectangle (current page.north east);
+
+    % Orange accent bar
+    \fill[sectionorange]
+        ([xshift=1.5cm]current page.south west)
+        rectangle
+        ([xshift=1.75cm]current page.north west);
+
+    % Workshop title
+    \node[
+        anchor=west,
+        text=sectionorange,
+        font=\Large
+    ] at ([xshift=2.5cm,yshift=1.3cm]current page.west)
+    {Workshop on Autonomous Systems};
+
+    % Main title
+    \node[
+        anchor=west,
+        text=black,
+        font=\bfseries\fontsize{22}{24}\selectfont,
+        text width=10cm,
+        align=left
+    ] at ([xshift=2.5cm,yshift=0cm]current page.west)
+    {Autonomous systems and computation};
+
+    % Presenter
+    \node[
+        anchor=west,
+        text=black!70,
+        font=\Large
+    ] at ([xshift=2.5cm,yshift=-1.5cm]current page.west)
+    {Prabir Barooah};
+
+    % Affiliation
+    \node[
+        anchor=west,
+        text=black!60,
+        font=\normalsize
+    ] at ([xshift=2.5cm,yshift=-2.1cm]current page.west)
+    {Indian Institute of Technology Guwahati};
+
+\end{tikzpicture}
+\end{frame}
+
+
+% ------------------------------------------------
+\begin{frame}{What is an Autonomous System?}
+
+\begin{block}{}
+An autonomous system uses:
+\begin{itemize}
+    \item \textbf{Sensors} to obtain information about its environment
+          and its own state.
+    \item \textbf{On-board computation} to process this information
+          and make decisions.
+    \item \textbf{Actuators} to execute those decisions.
+\end{itemize}
+\end{block}
+
+
+\begin{center}
+  \begin{tikzpicture}[
+    block/.style={
+        draw, thick, rounded corners=3pt,
+        minimum width=2.5cm, minimum height=1cm,
+        align=center, fill=blue!8
+    },
+    sensor/.style={block, fill=green!12},
+    actuator/.style={block, fill=orange!15},
+    arrow/.style={->, >=Stealth, thick}
+]
+
+% Autonomous system boundary
+\draw[thick, dashed, rounded corners=8pt]
+    (0,-1.5) rectangle (10,2.3);
+
+\node[anchor=north west, font=\bfseries]
+    at (0.2,2.25) {Autonomous system (e.g., robot)};
+
+% Components
+\node[sensor] (sens) at (1.8,0.4) {\textbf{Sensors}};
+\node[block] (comp) at (5,0.4)
+    {\textbf{On-board}\\computation};
+\node[actuator] (act) at (8.2,0.4) {\textbf{Actuators}};
+
+% Sensor to computation
+\draw[arrow] (sens) -- 
+    node[above, yshift = 5mm, font=\scriptsize] {Sensor data} (comp);
+
+% Computation to actuators
+\draw[arrow] (comp) -- 
+    node[above, yshift = 5mm, font=\scriptsize] {Control commands} (act);
+
+    % External measurements entering the system
+    \draw[arrow] ($(sens.west)+(-1.2,0)$) -- (sens.west)
+    node[midway, above, font=\scriptsize]
+    {};
+    
+% Actuator effects on the physical robot
+\draw[arrow] (act.south) -- ++(0,-0.65)
+    -| (sens.south)
+    node[pos=0.25, below, font=\scriptsize]
+    {Changes in system's state};
+
+% Possible effects on external environment
+\draw[arrow] (act.east) -- ++(1.2,0)
+    node[right, align=left, font=\scriptsize]
+    {Physical affect\\on environment};
+
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\textbf{\color{orange!80!black}A closed-loop system: sense, decide, act, and repeat.}
+\end{center}
+\end{frame}
+
+
+
+\begin{frame}
+  \begin{block}{what you will learn/do}
+Centered around an unstable robot:
+\begin{itemize}
+    \item \textbf{Sensors:} How use an IMU to obtain the tilt angle
+    \item \textbf{Actuators} How to use DC motors and a motor driver to command the bot's wheels.
+    \item \textbf{On-board computation} PID control to stabilize the
+      unstable bot around its unstable vertically upright position.
+    \item  \textbf{Real control engineering:} How to reduce noise in
+      data, tune control algorithm, etc. to get improve performance. 
+\end{itemize}
+\end{block}
+
+
+\textbf{Videos:}
+\begin{itemize}
+  \item \href{https://www.youtube.com/watch?v=wS_8WOQJUu8}{So many
+      rocket engines!}
+      \item \href{https://www.youtube.com/watch?v=OOol0ZF0a-U} {How
+      rockets are stabilized at launch - gimbal test}
+    \item \href{https://www.youtube.com/watch?v=9PS6z9P9nqs}
+    {A failure of actuators - even the best control won't do.}
+    \item \href{run:videos/autonomous_robot.mp4}
+    {The end goal}
+\end{itemize}
+
+\end{frame}
+
+
+% ============= first section, Arduinos ======
+\begin{frame}[plain]
+    \begin{tikzpicture}[remember picture, overlay]
+        % Light orange background panel
+        \fill[lightorange]
+            (current page.south west)
+            rectangle (current page.north east);
+
+        % Vertical accent bar
+        \fill[sectionorange]
+            ([xshift=1.5cm]current page.south west)
+            rectangle
+            ([xshift=1.75cm]current page.north west);
+
+        % Section number
+        \node[
+            anchor=west,
+            text=sectionorange,
+            font=\Large
+        ] at ([xshift=2.5cm,yshift=0.8cm]current page.west)
+        {SECTION 1};
+
+        % Section title
+        \node[
+            anchor=west,
+            text=black,
+            font=\bfseries\fontsize{26}{28}\selectfont
+        ] at ([xshift=2.5cm,yshift=-0.1cm]current page.west)
+        {Arduino microcontroller};
+
+        % Short subtitle
+        \node[
+            anchor=west,
+            text=black!65,
+            font=\large
+        ] at ([xshift=2.5cm,yshift=-1.1cm]current page.west)
+        {Computation};
+
+    \end{tikzpicture}
+  \end{frame}
+% ------------------------------------------------
+\begin{frame}{Introduction to Arduino IDE and Programming}
+
+\begin{columns}[T,onlytextwidth]
+
+% Left column: Arduino IDE screenshot
+\column{0.61\textwidth}
+
+\vspace{2mm}
+
+\centering
+\includegraphics[
+    page=1,
+    width=\linewidth,
+    height=0.76\textheight,
+    keepaspectratio
+]{Arduno_IDE_components.pdf}
+
+
+% Right column: numbered explanations
+\column{0.37\textwidth}
+
+\small
+\setcounter{enumi}{1}
+\begin{enumerate}
+    \setlength{\itemsep}{0mm}
+    \setlength{\leftmargin}{0pt}
+    \item \textcolor{arduinoteal}{\textbf{Verify}}
+    -- compile and check code
+    \item \textcolor{arduinoteal}{\textbf{Upload}}
+    -- send code to the board
+    \item \textcolor{arduinoteal}{\textbf{Board \& port}}
+    -- pick your board
+    \item \textcolor{arduinoteal}{\textbf{Serial Monitor}}
+    -- view live data
+    \item \textcolor{arduinoteal}{\textbf{Sidebar}}
+    -- boards and libraries
+    \item \textcolor{arduinoteal}{\textbf{Sketch tab}}
+    -- current file
+    \item \textcolor{arduinoteal}{\textbf{Code editor}}
+    -- write your sketch
+    \item \textcolor{arduinoteal}{\textbf{Output}}
+    -- compilation messages
+    \item \textcolor{arduinoteal}{\textbf{Status bar}}
+    -- line, board, port
+\end{enumerate}
+\end{columns}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Start coding with your Arduino Uno}
+
+  Exercise:
+  \begin{itemize}
+  \item Blink the built-in LED: 200 ms on, 800 ms off, repeat indefinitely.
+  \item Blink the built-in LED: $m$ ms on followed by $m$ ms off, and 
+    repeat, but in every cycle, increase $m$ starting with $m=20$ and
+    increment by $20$, until $m=1000$.  Then turn the LED off.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Coding Arduinos}
+You need familiarity with general programming  language concepts to do it effectively, even with the help of AI.
+
+      \begin{block}{Programming
+  language concepts}
+\begin{enumerate}
+\item data types, variables: declaration, initialization, assignment.
+\item scope of a variable; local vs. global
+\item control flow: if-else, for loop, while loop.
+\item functions  
+\end{enumerate}
+\end{block}
+Programming in general: \url{https://greenteapress.com/wp/think-python-2e/}{Think python}
+\vspace{2 mm}
+
+Specifically for Arduinos, check out
+\href{https://docs.arduino.cc/learn/}, ask ChatGPT etc.
+\end{frame}
+
+\begin{frame}{Common Problems}
+Do not power the Arduino UNO with higher than 12V power
+source!
+\small
+\begin{columns}[T,onlytextwidth]
+
+% ---------- Column 1 ----------
+\column{0.32\textwidth}
+
+\begin{tikzpicture}
+\node[
+    draw=teal!35,
+    rounded corners=5pt,
+    line width=1pt,
+    minimum width=\linewidth,
+    minimum height=3.0cm,
+    inner sep=3mm,
+    align=left,
+    text width=0.88\linewidth
+] {
+    {\Large\textcolor{orange!90!black}{\textbf{Upload fails}}}
+
+    \vspace{3mm}
+    Charge-only USB cable, wrong board or port, or missing driver.
+
+    Use a data cable.
+};
+\end{tikzpicture}
+
+\vspace{3mm}
+
+\begin{tikzpicture}
+\node[
+    draw=teal!35,
+    rounded corners=5pt,
+    line width=1pt,
+    minimum width=\linewidth,
+    minimum height=3.0cm,
+    inner sep=3mm,
+    align=left,
+    text width=0.88\linewidth
+] {
+    {\Large\textcolor{orange!90!black}{\textbf{Library issue}}}
+
+    \vspace{3mm}
+    Some components and boards require additional libraries.
+
+    Make sure the required library is installed.
+};
+\end{tikzpicture}
+
+
+% ---------- Column 2 ----------
+\column{0.32\textwidth}
+
+\begin{tikzpicture}
+\node[
+    draw=teal!35,
+    rounded corners=5pt,
+    line width=1pt,
+    minimum width=\linewidth,
+    minimum height=3.0cm,
+    inner sep=3mm,
+    align=left,
+    text width=0.88\linewidth
+] {
+    {\Large\textcolor{orange!90!black}{\textbf{Bootloader issue}}}
+
+    \vspace{3mm}
+    Old or missing bootloader; common with Nano clones.
+
+    Try the ``Old Bootloader'' option.
+};
+\end{tikzpicture}
+
+\vspace{3mm}
+
+\begin{tikzpicture}
+\node[
+    draw=teal!35,
+    rounded corners=5pt,
+    line width=1pt,
+    minimum width=\linewidth,
+    minimum height=3.0cm,
+    inner sep=3mm,
+    align=left,
+    text width=0.88\linewidth
+] {
+    {\Large\textcolor{orange!90!black}{\textbf{Garbed Serial Monitor}}}
+
+    \vspace{3mm}
+    The baud rate in the Serial Monitor differs from \texttt{Serial.begin()}.
+
+    Make both match.
+};
+\end{tikzpicture}
+
+
+% ---------- Column 3 ----------
+\column{0.32\textwidth}
+
+\begin{tikzpicture}
+\node[
+    draw=teal!35,
+    rounded corners=5pt,
+    line width=1pt,
+    minimum width=\linewidth,
+    minimum height=3.0cm,
+    inner sep=3mm,
+    align=left,
+    text width=0.88\linewidth
+] {
+    {\Large\textcolor{orange!90!black}{\textbf{Wiring mistakes}}}
+
+    \vspace{3mm}
+    Loose or damaged jumper wires, or missing common GND.
+};
+\end{tikzpicture}
+
+\vspace{3mm}
+
+\begin{tikzpicture}
+\node[
+    draw=teal!35,
+    rounded corners=5pt,
+    line width=1pt,
+    minimum width=\linewidth,
+    minimum height=3.0cm,
+    inner sep=3mm,
+    align=left,
+    text width=0.88\linewidth
+] {
+    {\Large\textcolor{orange!90!black}{\textbf{Overloaded pins}}}
+    An Arduino I/O pin can supply about 20 mA, at 5 V. DO NOT try to
+    power motors from a microcontroller pin!
+};
+\end{tikzpicture}
+\end{columns}
+
+\end{frame}
+\end{document}
