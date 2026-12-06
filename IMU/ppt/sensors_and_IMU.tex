@@ -596,11 +596,21 @@ expensive. Not anymore.
   The gyro provides measurements of the angular velocity (vector, 3
   components) of the IMU in its body frame.
 
+  \vspace{2mm}
+  
   Topics to discuss:
   \begin{enumerate}
   \item Sign convention: rotation around an axis, right hand rule
-  \item From angular velocity to angular position.
-  \item Numerical integration and sampled (aka, discrete time) signal
+  \item From angular velocity to angular position:
+    \begin{align*}
+      \theta^{(y)}(t) = \int_0^t omega^{(y)}(\eta) d\eta + \theta^{(y)}(0)
+    \end{align*}
+  \item Numerical integration:
+    \begin{align*}
+      \theta^{(y)}_k \approx \sum_{i=0}^{k-1} \omega^{(y)}_i \delta t_i
+    \end{align*}
+    \item Discrete-time signals (first few pages of the document
+on low pass filtering from the ``technical modules''.)
   \end{enumerate}
 \end{frame}
 
@@ -637,5 +647,19 @@ standard deviation, $\sigma$.
   
 \end{frame}
 
+\begin{frame}
+  \frametitle{Reducing effect of measurement error}
+  \begin{block}{Bias correction}
+    If you can estimate the bias, subtract the bias from the sensor's
+    data before using it. If you cannot estimate the bias, ... tough! 
+  \end{block}
+
+    \begin{block}{Reducing zero-mean noise}
+      Low pass filter the measurements (after bias correction): Read
+      the document on low-pass filtering in the ``technical\_modules''
+      in the repository.
+    \end{block}
+
+\end{frame}
 
 \end{document}
