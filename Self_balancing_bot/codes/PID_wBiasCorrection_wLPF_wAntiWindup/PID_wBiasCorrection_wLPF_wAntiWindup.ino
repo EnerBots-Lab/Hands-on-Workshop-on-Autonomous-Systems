@@ -426,7 +426,7 @@ void loop() {
   // =================================================
 
   // using unfiltered accelerometer measurement to estimate tilt
-  float tiltAngle_acc = atan2(-ax_g, az_g) * 180.0 / PI;
+  float tiltAngle_acc = atan2(-ax_f, az_f) * 180.0 / PI;
 
   // =================================================
   // COMPLEMENTARY FILTER
@@ -468,11 +468,11 @@ void loop() {
     Serial.println("\n============================================");
 
     Serial.print("  AccX              : ");
-    Serial.print(ax_g, 4);
+    Serial.print(ax_f, 4);
     Serial.println(" g");
 
     Serial.print("  AccZ              : ");
-    Serial.print(az_g, 4);
+    Serial.print(az_f, 4);
     Serial.println(" g");
 
     Serial.print("  GyroY              : ");

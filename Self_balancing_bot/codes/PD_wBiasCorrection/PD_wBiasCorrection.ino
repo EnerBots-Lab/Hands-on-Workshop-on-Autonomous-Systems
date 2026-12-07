@@ -1,0 +1,437 @@
+
+#include <Wire.h>
+#include <avr/wdt.h>
+#include <math.h>
+#include <EEPROM.h>
+
+// to count the number of times the loop has executed,
+// so I can reset the tilt estimate to avoid gyro error to accumulate
+
+const float ESTIMATION_RESET_TIME = 10; //seconds
+float timeElapsed = 0.0;
+// =====================================================
+// EEPROM IMU CALIBRATION STORAGE
+// =====================================================
+
+#define EEPROM_ADDRESS 0
+#define EEPROM_MAGIC 0xABCD
+
+
+
+struct IMU_Calibration {
+  uint16_t magic;
+  float AccBiasX;
+  float GyroBiasY;
+  float AccBiasZ;
+};
+
+
+// =====================================================
+// Controller Gain
+// =====================================================
+
+float Kp = 30;
+float Kd = 2.1;
+
+
+
+// =====================================================
+// MOTOR PINS & Parameters
+// =====================================================
+
+const int ENA = 5;
+const int IN1 = 11;
+const int IN2 = 10;
+
+const int ENB = 6;
+const int IN3 = 9;
+const int IN4 = 8;
+
+// Motor speed correction factor. Range: [0,1]
+// If both have same max speed then use 1 for both and if one have higher speed then reduce its factor to match the slower motor's speed.
+const float MotorA_cf = 1.0;
+const float MotorB_cf = 1.0;
+
+
+float ref_angle = 0.0;
+float tilt_angle = 0.0;
+
+uint8_t control_input_pwm = 0;
+uint8_t prev_control_input = 0;
+
+unsigned long lastTime;
+
+int minPWM = 40;
+
+int MOTOR_DIR = -1;
+
+
+// =====================================================
+// MPU6050 IMU VARIABLES
+// =====================================================
+
+const int MPU_ADDR = 0x68;
+
+float x_accBias = 0.0;
+float y_gyroBias = 0.0;
+float z_accBias = 0.0;
+
+
+
+// =====================================================
+// COMPLEMENTARY FILTER
+// =====================================================
+
+float tauComplementary = 0.25;
+
+float LastPrintTime = 0;
+
+
+// =====================================================
+// MPU6050 READING
+// =====================================================
+
+bool readMPU(
+  int16_t &ax,
+  int16_t &ay,
+  int16_t &az,
+  int16_t &gx,
+  int16_t &gy,
+  int16_t &gz) {
+
+  Wire.beginTransmission(MPU_ADDR);
+
+  Wire.write(0x3B);
+
+  if (Wire.endTransmission(false) != 0) {
+    return false;
+  }
+
+  if (Wire.requestFrom(MPU_ADDR, 14, true) != 14) {
+    return false;
+  }
+
+  ax = (int16_t)(Wire.read() << 8 | Wire.read());
+
+  ay = (int16_t)(Wire.read() << 8 | Wire.read());
+
+  az = (int16_t)(Wire.read() << 8 | Wire.read());
+
+  Wire.read();
+  Wire.read();  // Temperature skipped
+
+  gx = (int16_t)(Wire.read() << 8 | Wire.read());
+
+  gy = (int16_t)(Wire.read() << 8 | Wire.read());
+
+  gz = (int16_t)(Wire.read() << 8 | Wire.read());
+
+  return true;
+}
+
+
+
+// =====================================================
+// MOTOR CONTROL
+// =====================================================
+
+void setMotors(int speed) {
+
+  if (abs(speed) < 3) {
+
+    stopMotors();
+
+    return;
+  }
+
+  bool forward = speed > 0;
+
+  control_input_pwm = constrain(abs(speed) + minPWM, 0, 255);
+  digitalWrite(IN1, forward);
+  digitalWrite(IN2, !forward);
+
+  digitalWrite(IN3, forward);
+  digitalWrite(IN4, !forward);
+
+  analogWrite(ENA, control_input_pwm * MotorA_cf);
+  analogWrite(ENB, control_input_pwm * MotorB_cf);
+
+  prev_control_input = control_input_pwm;
+}
+
+
+// =====================================================
+// STOP MOTORS
+// =====================================================
+
+void stopMotors() {
+
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, LOW);
+
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, LOW);
+
+  analogWrite(ENA, 0);
+  analogWrite(ENB, 0);
+}
+
+
+
+
+// =====================================================
+// LOAD IMU BIAS FROM EEPROM
+// =====================================================
+
+bool loadIMUBias() {
+
+  IMU_Calibration data;
+
+  EEPROM.get(EEPROM_ADDRESS, data);
+
+  // Check whether valid calibration exists
+  if (data.magic != EEPROM_MAGIC || !isfinite(data.AccBiasX) || !isfinite(data.GyroBiasY) || !isfinite(data.AccBiasZ) || fabs(data.AccBiasX) > 50 || fabs(data.GyroBiasY) > 50 || fabs(data.AccBiasZ) > 50) {
+
+    Serial.println("ERROR: No valid calibration in EEPROM!");
+    return false;
+  }
+
+  x_accBias = data.AccBiasX;
+  y_gyroBias = data.GyroBiasY;
+  z_accBias = data.AccBiasZ;
+
+
+  return true;
+}
+
+
+
+
+
+// =====================================================
+// SETUP
+// =====================================================
+
+void setup() {
+
+  Serial.begin(115200);
+
+  pinMode(LED_BUILTIN, OUTPUT);
+
+  // ---------- Motor Pins ----------
+  pinMode(ENA, OUTPUT);
+  pinMode(ENB, OUTPUT);
+
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+
+  pinMode(IN3, OUTPUT);
+  pinMode(IN4, OUTPUT);
+
+  stopMotors();
+
+
+  // ---------- I2C ----------
+  Wire.begin();
+  Wire.setClock(100000);
+  Wire.setWireTimeout(3000, true);
+
+
+  // ---------- Wake Up MPU6050 ----------
+  Wire.beginTransmission(MPU_ADDR);
+  Wire.write(0x6B);
+  Wire.write(0);
+
+  if (Wire.endTransmission(true) != 0) {
+
+    Serial.println("MPU6050 initialization failed!");
+
+    while (1) {
+      stopMotors();
+    }
+  }
+
+  delay(100);
+
+
+  // =================================================
+  // LOAD CALIBRATION FROM EEPROM
+  // =================================================
+
+  Serial.println("Loading IMU calibration from EEPROM...");
+
+  if (!loadIMUBias()) {
+
+    Serial.println("Cannot start robot without valid calibration!");
+
+    stopMotors();
+
+    while (1) {
+      stopMotors();
+      // Abrupt blink Built-in LED (ON for 0.5s and OFF for 1s) for indecationg Calibration Data not found EEPROM
+      digitalWrite(LED_BUILTIN, HIGH);
+      delay(500);
+      digitalWrite(LED_BUILTIN, LOW);
+      delay(1000);
+    }
+  }
+
+  Serial.println("Calibration loaded successfully!");
+
+  Serial.print("Acc Bias X: ");
+  Serial.println(x_accBias, 6);
+
+  Serial.print("Gyro Bias Y: ");
+  Serial.println(y_gyroBias, 6);
+
+  Serial.print("Acc Bias Z: ");
+  Serial.println(z_accBias, 6);
+
+  Serial.println("Starting robot...");
+
+  // ---------- Initial IMU Reading ----------
+  int16_t ax, ay, az, gx, gy, gz;
+
+  if (!readMPU(ax, ay, az, gx, gy, gz)) {
+
+    Serial.println("MPU6050 reading failed!");
+
+    while (1) {
+      stopMotors();
+      // Abrupt blink Built-in LED (ON for 1s and OFF for 0.5s) for indecationg IMU failed.
+      digitalWrite(LED_BUILTIN, HIGH);
+      delay(1000);
+      digitalWrite(LED_BUILTIN, LOW);
+      delay(500);
+    }
+  }
+
+  // ---------- Initial tilt angle ----------
+  tilt_angle = atan2(-(float)ax, (float)az) * 180.0 / PI;
+
+  lastTime = micros();
+
+
+
+  // ---------- Watchdog ----------
+  wdt_enable(WDTO_2S);
+
+}
+
+void loop() {
+
+  
+
+  int16_t ax, ay, az, gx, gy, gz;
+
+
+  // ---------- Read MPU6050 ----------
+  if (!readMPU(ax, ay, az, gx, gy, gz)) {
+    Serial.println("Unable to read IMU. Check the I2C");
+    return;
+  }
+
+  wdt_reset();
+
+
+  // ---------- Sampling Time ----------
+  unsigned long now = micros();
+
+  float dt = (now - lastTime) / 1000000.0; //unit=sec
+  timeElapsed += dt;
+
+  lastTime = now;
+
+  if (dt <= 0) {
+    // to handle time reg overflow
+    stopMotors();
+
+    return;
+  }
+
+
+  // =================================================
+  // CONVERT RAW IMU DATA TO UNITS
+  // =================================================
+
+  // Accelerometer (g)
+  float ax_g = ax / 16384.0;
+
+  float az_g = az / 16384.0;
+
+  // Gyroscope (degree/second)
+  float gy_ds = gy / 131.0;
+
+  // =================================================
+  // BIAS CORRECTION
+  // =================================================
+  gy_ds = gy_ds - y_gyroBias;
+
+
+  // =================================================
+  // ACCELEROMETER ANGLE
+  // =================================================
+
+  // using unfiltered accelerometer measurement to estimate tilt
+  float tiltAngle_acc = atan2(-ax_g, az_g) * 180.0 / PI;
+
+  // =================================================
+  // COMPLEMENTARY FILTER
+  // =================================================
+    float alpha = tauComplementary / (tauComplementary + dt);
+    tilt_angle = alpha * (tilt_angle + gy_ds * dt) + (1.0 - alpha) * tiltAngle_acc;
+
+
+  // =================================================
+  // CONTROLLER
+  // =================================================
+
+  float error = ref_angle-tilt_angle;
+
+  bool fallen = abs(error) > 40;
+  if (fallen) {
+    stopMotors();
+  } else {
+
+    
+  float e_dot = -gy_ds;
+    // ---------- PID Output ----------
+    float pid_output = Kp * error
+                       + Kd * e_dot;
+
+    setMotors((int)(pid_output * MOTOR_DIR));
+  }
+
+  LastPrintTime = LastPrintTime + dt;
+
+
+  if (LastPrintTime > 0.1) {
+    Serial.println("\n============================================");
+
+    Serial.print("  AccX              : ");
+    Serial.print(ax_g, 4);
+    Serial.println(" g");
+
+    Serial.print("  AccZ              : ");
+    Serial.print(az_g, 4);
+    Serial.println(" g");
+
+    Serial.print("  GyroY              : ");
+    Serial.print(gy_ds, 3);
+    Serial.println(" deg/s");
+
+    Serial.print("  Tilt Angle         : ");
+    Serial.print(tilt_angle, 3);
+    Serial.println(" deg");
+
+    Serial.print("  Control input PWM (percent))  : ");
+    Serial.println(control_input_pwm / 255.0, 5);
+
+    Serial.print("  latest dt in ms ");
+    Serial.print(dt*1000,5);
+    
+
+    Serial.println("============================================");
+    LastPrintTime = 0;
+  }
+}
