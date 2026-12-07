@@ -603,7 +603,7 @@ expensive. Not anymore.
   \item Sign convention: rotation around an axis, right hand rule
   \item From angular velocity to angular position:
     \begin{align*}
-      \theta^{(y)}(t) = \int_0^t omega^{(y)}(\eta) d\eta + \theta^{(y)}(0)
+      \theta^{(y)}(t) = \int_0^t \omega^{(y)}(\eta) d\eta + \theta^{(y)}(0)
     \end{align*}
   \item Numerical integration:
     \begin{align*}
@@ -617,8 +617,10 @@ on low pass filtering from the ``technical modules''.)
 \begin{frame}
   \frametitle{Measurement errors}
   Sensor measurements always differ from the true value. The 
-  difference $e_k: = m_k - v_k$ is called measurement error. The error
-  is rarely known!
+  difference $e_k: = m_k - v_k$, where $m$ is the measured value and
+  $v$ is the true value, is called measurement error. The error
+  is rarely known, but we can sometimes design special experiments in which the true
+  value is known! Only in those scenarios the error $e$ can be computed.
 \begin{columns}[T,onlytextwidth]
     \column{0.5\textwidth}
   \begin{block}{Bias and zero-mean error}
@@ -632,7 +634,7 @@ The magnitude of the zero-mean error is usually measured by its
 standard deviation, $\sigma$.
   \column{0.48\textwidth}
                 \begin{align*}
-              b & := \frac{1}{N}\sum_{k=1}^N e_k^2\\
+              b & := \frac{1}{N}\sum_{k=1}^N e_k\\
               \tilde{e}_k & := e_k - b
       \end{align*}
         \begin{align*}
@@ -660,6 +662,22 @@ standard deviation, $\sigma$.
       in the repository.
     \end{block}
 
+\end{frame}
+
+\begin{frame}
+  \frametitle{Exercise}
+  Exercise:
+  \begin{block}{Bias correction of IMU inside Arduino sketch}
+    Write an Arduino sketch to do the following:
+    \begin{enumerate}
+    \item     Calculate the bias-es of all 6 measurements from the IMU by
+    avearging N measurements in the setup function. Pick N to be 100
+    or more.
+    \item  In the loop function, compute ``bias corrected''
+      measurements and print them to the serial port.
+    \end{enumerate}
+    
+  \end{block}
 \end{frame}
 
 \end{document}

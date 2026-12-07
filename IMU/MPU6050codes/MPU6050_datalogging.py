@@ -3,7 +3,7 @@ import serial
 import time
 import pandas as pd
 
-PORT = '/dev/cu.usbmodem11301'
+PORT = '/dev/cu.usbmodem114301'
 BAUD_RATE = 9600
 
 columns = [

@@ -22,6 +22,6 @@ void loop() {
   previousTime = currentTime;
 
   //print sampling period, delta t
-  Serial.print("This sampling period = ");
+  Serial.print("This sampling period (in microseconds) = ");
   Serial.println(sampling_period);
 }

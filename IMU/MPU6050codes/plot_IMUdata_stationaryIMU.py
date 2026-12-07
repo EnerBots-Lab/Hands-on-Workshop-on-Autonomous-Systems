@@ -167,5 +167,12 @@ ax[2].grid(True)
 plt.tight_layout()
 plt.show()
 
+true_z_acc = np.zeros(N,1)
+error_z_acc = df['az_g'].to_numpy() -  true_z_acc
+sum_e = 0;
+for i in range(0,N):
+    sum_e = sum_e+error_z_acc[i]
+bias_z_acc = sum_e/N
+print(bias_z_acc)
 
     
