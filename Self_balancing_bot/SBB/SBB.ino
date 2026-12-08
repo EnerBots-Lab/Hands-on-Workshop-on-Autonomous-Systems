@@ -35,10 +35,11 @@ constexpr int SDA_PIN = A4, SCL_PIN = A5;
 constexpr float MOTOR_A_CF = 1.0;    // speed correction, range [0,1]
 constexpr float MOTOR_B_CF = 0.97;
 constexpr int   MIN_PWM    = 40;
-constexpr int   MOTOR_DIR  = -1;
-constexpr int   GYRO_SIGN  = -1;
+constexpr int   MOTOR_DIR  = 1;      // flip if the wheels drive away from the lean
 
 // ---------- Control ----------
+// Convention: positive tilt = rotation about +Y (right-hand rule),
+// i.e. the sensor's +X axis tips down. Gyro Y is positive in the same direction.
 constexpr float Kp = 30.0, Ki = 13.0, Kd = 2.1;
 constexpr float REF_ANGLE  = 0.0;
 constexpr float FALL_ANGLE = 40.0;
@@ -282,10 +283,10 @@ void setup() {
     halt(1000, 500);
   }
 
-  tiltAngle = atan2((float)ax, (float)az) * 180.0 / PI;
+  tiltAngle = atan2(-(float)ax, (float)az) * 180.0 / PI;
 
 #if DEBUG
-  Serial.println("Time(s),ax_f(g),az_f(g),gy_f(deg/s),gy_corrected(deg/s),tilt_acc(deg),tilt(deg),pwm,read_fails");
+  Serial.println("Time(s),ax_f(g),az_f(g),gy_f(deg/s),tilt_acc(deg),tilt(deg),pwm,read_fails");
 #endif
 
   telemetry.begin(
@@ -347,12 +348,11 @@ void loop() {
   azF = lowPass(azG, azF);
   gyF = lowPass(gyDs, gyF);
 
-  float gyCorrected = GYRO_SIGN * gyF;
-  float tiltAcc = atan2(axF, azF) * 180.0 / PI;
+  float tiltAcc = atan2(-axF, azF) * 180.0 / PI;
 
   // Complementary filter
   float alpha = TAU_COMP / (TAU_COMP + dt);
-  tiltAngle = alpha * (tiltAngle + gyCorrected * dt) + (1.0 - alpha) * tiltAcc;
+  tiltAngle = alpha * (tiltAngle + gyF * dt) + (1.0 - alpha) * tiltAcc;
 
   // PID
   float error = tiltAngle - REF_ANGLE;
@@ -362,7 +362,7 @@ void loop() {
     integral = 0;
   } else {
     if (pwmOut != 255) integral += error * dt;   // anti-windup
-    float out = Kp * error + Ki * integral + Kd * gyCorrected;
+    float out = Kp * error + Ki * integral + Kd * gyF;
     setMotors((int)(out * MOTOR_DIR));
   }
 
@@ -384,7 +384,6 @@ void loop() {
     Serial.print(axF, 3);                Serial.print(',');
     Serial.print(azF, 3);                Serial.print(',');
     Serial.print(gyF, 4);                Serial.print(',');
-    Serial.print(gyCorrected, 4);        Serial.print(',');
     Serial.print(tiltAcc);               Serial.print(',');
     Serial.print(tiltAngle);             Serial.print(',');
     Serial.print(pwmOut);                Serial.print(',');
