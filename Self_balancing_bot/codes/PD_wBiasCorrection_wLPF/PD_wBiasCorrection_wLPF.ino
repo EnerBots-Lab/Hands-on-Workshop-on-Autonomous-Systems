@@ -422,7 +422,7 @@ void loop() {
   // ACCELEROMETER ANGLE
   // =================================================
 
-  // using unfiltered accelerometer measurement to estimate tilt
+  // using filtered accelerometer measurement to estimate tilt
   float tiltAngle_acc = atan2(-ax_f, az_f) * 180.0 / PI;
 
   // =================================================
