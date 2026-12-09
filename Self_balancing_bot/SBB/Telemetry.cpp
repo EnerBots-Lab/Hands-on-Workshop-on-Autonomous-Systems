@@ -1,30 +1,22 @@
-
 #include "Telemetry.h"
 
-// ==================================================
-// Constructor
-// ==================================================
+// A send slower than this switches telemetry off so it can't stall balancing
+constexpr uint32_t MAX_SEND_US = 30000;
 
-Telemetry::Telemetry() {
-
-    wifiSSID = nullptr;
-    wifiPassword = nullptr;
-
-    destinationPort = 0;
-    localPort = 0;
-
-    publishIntervalMs = 50;
-
-    lastPublishMs = 0;
-    lastReconnectMs = 0;
-
-    initialized = false;
-    udpStarted = false;
-}
+Telemetry::Telemetry()
+    : wifiSSID(nullptr),
+      wifiPassword(nullptr),
+      destinationPort(0),
+      localPort(0),
+      publishIntervalMs(50),
+      lastPublishMs(0),
+      maxSendUs(0),
+      initialized(false),
+      active(false) {}
 
 
 // ==================================================
-// Initialize telemetry
+// Initialize (blocking, call before the watchdog starts)
 // ==================================================
 
 bool Telemetry::begin(
@@ -35,206 +27,110 @@ bool Telemetry::begin(
     uint16_t localPort,
     uint16_t publishRateHz
 ) {
-
     wifiSSID = ssid;
     wifiPassword = password;
 
     this->destinationIP = destinationIP;
-
     this->destinationPort = destinationPort;
     this->localPort = localPort;
 
-    if (publishRateHz == 0) {
-        publishRateHz = 1;
-    }
-
-    if (publishRateHz > 1000) {
-        publishRateHz = 1000;
-    }
-
+    publishRateHz = constrain(publishRateHz, 1, 1000);
     publishIntervalMs = 1000UL / publishRateHz;
-
     lastPublishMs = millis();
-    lastReconnectMs = millis();
 
     initialized = true;
-    udpStarted = false;
+    active = false;
 
     Serial.println("Initializing telemetry...");
 
     if (!connectWiFi()) {
-
-        Serial.println("Initial WiFi connection failed.");
-        Serial.println("Automatic reconnection enabled.");
-
+        Serial.println("Telemetry disabled until reset.");
         return false;
     }
 
-    startUDP();
+    if (!udp.begin(this->localPort)) {
+        Serial.println("UDP start failed. Telemetry disabled until reset.");
+        return false;
+    }
 
-    Serial.println("Telemetry initialized.");
-
+    active = true;
+    Serial.print("Telemetry streaming, local port: ");
+    Serial.println(this->localPort);
     return true;
 }
 
 
-// ==================================================
-// Connect to WiFi
-// ==================================================
-
 bool Telemetry::connectWiFi() {
-
     Serial.print("Connecting to WiFi: ");
     Serial.println(wifiSSID);
 
     WiFi.begin(wifiSSID, wifiPassword);
 
     uint32_t startTime = millis();
-
-    while (
-        WiFi.status() != WL_CONNECTED &&
-        millis() - startTime < 15000
-    ) {
-
+    while (WiFi.status() != WL_CONNECTED && millis() - startTime < 15000) {
         delay(100);
     }
 
     if (WiFi.status() != WL_CONNECTED) {
-
         Serial.println("WiFi connection timeout.");
-
         return false;
     }
 
-    Serial.println("WiFi connected!");
-
-    Serial.print("Arduino IP: ");
+    Serial.print("WiFi connected, IP: ");
     Serial.println(WiFi.localIP());
-
     return true;
 }
 
 
 // ==================================================
-// Initialize UDP
+// Status
 // ==================================================
-
-void Telemetry::startUDP() {
-
-    if (udpStarted) {
-        return;
-    }
-
-    if (udp.begin(localPort)) {
-
-        udpStarted = true;
-
-        Serial.print("UDP initialized on port: ");
-        Serial.println(localPort);
-    }
-}
-
-
-// ==================================================
-// Connection status
-// ==================================================
-
-bool Telemetry::isConnected() const {
-
-    return initialized &&
-           WiFi.status() == WL_CONNECTED;
-}
-
 
 bool Telemetry::isInitialized() const {
-
     return initialized;
 }
 
+bool Telemetry::isConnected() const {
+    return initialized && WiFi.status() == WL_CONNECTED;
+}
 
-// ==================================================
-// WiFi reconnection
-// ==================================================
-
-void Telemetry::reconnectWiFi() {
-
-    uint32_t now = millis();
-
-    if (now - lastReconnectMs < 5000) {
-        return;
-    }
-
-    lastReconnectMs = now;
-
-    Serial.println("Attempting WiFi reconnection...");
-
-    WiFi.begin(wifiSSID, wifiPassword);
+uint32_t Telemetry::takeMaxSendUs() {
+    uint32_t v = maxSendUs;
+    maxSendUs = 0;
+    return v;
 }
 
 
 // ==================================================
-// Publish telemetry
+// Publish (called every loop)
 // ==================================================
 
 void Telemetry::publish(const TelemetryData& data) {
-
-    if (!initialized) {
-        return;
-    }
+    if (!active) return;
 
     uint32_t now = millis();
-
-    // Check WiFi connection
-    if (WiFi.status() != WL_CONNECTED) {
-
-        // Close old UDP socket only once
-        if (udpStarted) {
-
-            udp.stop();
-
-            udpStarted = false;
-        }
-
-        reconnectWiFi();
-
-        return;
-    }
-
-    // Restart UDP after reconnection
-    if (!udpStarted) {
-
-        startUDP();
-    }
-
-    if (!udpStarted) {
-        return;
-    }
-
-    // Rate limiting
-    if (now - lastPublishMs < publishIntervalMs) {
-        return;
-    }
-
+    if (now - lastPublishMs < publishIntervalMs) return;
     lastPublishMs = now;
 
+    uint32_t t0 = micros();
     transmitPacket(data);
+    uint32_t cost = micros() - t0;
+
+    if (cost > maxSendUs) maxSendUs = cost;
+
+    if (cost > MAX_SEND_US) {
+        active = false;
+        Serial.println("Telemetry disabled: send blocked the control loop.");
+    }
 }
 
 
-// ==================================================
-// Construct and transmit JSON packet
-// ==================================================
-
 void Telemetry::transmitPacket(const TelemetryData& data) {
-
-    char packet[256];
-
-    float timestamp = millis() / 1000.0f;
+    char packet[160];
 
     int length = snprintf(
         packet,
         sizeof(packet),
-
         "{"
         "\"timestamp\":%.3f,"
         "\"tilt_angle\":%.3f,"
@@ -243,9 +139,7 @@ void Telemetry::transmitPacket(const TelemetryData& data) {
         "\"gy_f\":%.3f,"
         "\"control_input_pwm\":%.3f"
         "}",
-
-        timestamp,
-
+        millis() / 1000.0f,
         data.tilt_angle,
         data.ax_f,
         data.az_f,
@@ -253,16 +147,9 @@ void Telemetry::transmitPacket(const TelemetryData& data) {
         data.control_input_pwm
     );
 
-    if (length <= 0 || length >= (int)sizeof(packet)) {
-        return;
-    }
+    if (length <= 0 || length >= (int)sizeof(packet)) return;
 
     udp.beginPacket(destinationIP, destinationPort);
-
-    udp.write(
-        reinterpret_cast<const uint8_t*>(packet),
-        length
-    );
-
+    udp.write(reinterpret_cast<const uint8_t*>(packet), length);
     udp.endPacket();
 }

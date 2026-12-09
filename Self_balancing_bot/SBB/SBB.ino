@@ -11,7 +11,7 @@ constexpr int      EEPROM_ADDR  = 0;
 constexpr uint16_t EEPROM_MAGIC = 0xABCD;
 
 // ------------ WiFi & UDP Config ---------
-const char* WIFI_SSID = ""; 
+const char* WIFI_SSID = "";
 const char* WIFI_PASSWORD = "";
 
 IPAddress LAPTOP_IP(172, 20, 10, 3);
@@ -40,7 +40,7 @@ constexpr int   MOTOR_DIR  = 1;      // flip if the wheels drive away from the l
 // ---------- Control ----------
 // Convention: positive tilt = rotation about +Y (right-hand rule),
 // i.e. the sensor's +X axis tips down. Gyro Y is positive in the same direction.
-constexpr float Kp = 30.0, Ki = 13.0, Kd = 2.1;
+constexpr float Kp = 33.0, Ki = 10.0, Kd = 1.5;
 constexpr float REF_ANGLE  = 0.0;
 constexpr float FALL_ANGLE = 40.0;
 constexpr float LP_ALPHA   = 0.2;    // low-pass weight on previous sample
@@ -331,6 +331,9 @@ void loop() {
     integral = 0;
     return;
   }
+
+  static float maxLoopDt = 0;
+  if (dt > maxLoopDt) maxLoopDt = dt;
   if (dt > MAX_DT) dt = MAX_DT;
 
   float axG = ax / ACC_LSB;
@@ -371,7 +374,7 @@ void loop() {
     axF,
     azF,
     gyF,
-    pwmOut,
+    (float)pwmOut,
   };
 
   telemetry.publish(data);
@@ -387,7 +390,10 @@ void loop() {
     Serial.print(tiltAcc);               Serial.print(',');
     Serial.print(tiltAngle);             Serial.print(',');
     Serial.print(pwmOut);                Serial.print(',');
-    Serial.println(readFails);
+    Serial.print(readFails);                  Serial.print(',');
+    Serial.print(maxLoopDt * 1000.0f, 1);     Serial.print(',');
+    Serial.println(telemetry.takeMaxSendUs());
+    maxLoopDt = 0;
   }
 #endif
 }
